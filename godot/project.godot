@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+ToccoTesto="*res://scripts/tocco_testo.gd"
 Domain="*res://engine/Domain.gd"
 CardDB="*res://engine/CardDB.gd"
 
