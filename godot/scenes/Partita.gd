@@ -1389,7 +1389,7 @@ func _aggiorna() -> void:
 		if f.ai and int(f.sent) >= 0:
 			st.append("Sentiero %d" % int(f.sent))
 		if f.ai and f.stun_lato > 0:
-			st.append("Stordimenti %d/%d" % [f.stun_lato, f.lim])
+			st.append("Stordimenti %d/%d" % [f.stun_lato, int(f.lim) - f.wounds - f.bleeds])
 		if f.hobbles.size() > 0:
 			st.append("Azzoppato x%d" % f.hobbles.size())
 		if f.armour:
@@ -1403,7 +1403,7 @@ func _aggiorna() -> void:
 				if x.dead:
 					st.append("%s sconfitto" % x.name)
 				else:
-					st.append("%s: ferite %d/%d, stordimenti %d/%d%s" % [x.name, x.wounds + x.bleeds, int(x.lim), int(x.stun_lato), int(x.lim) if x.ai else 2, "" if x.ai else ", " + Carte.KAMAE[x.kamae]])
+					st.append("%s: ferite %d/%d, stordimenti %d/%d%s" % [x.name, x.wounds + x.bleeds, int(x.lim), int(x.stun_lato), (int(x.lim) - x.wounds - x.bleeds) if x.ai else 2, "" if x.ai else ", " + Carte.KAMAE[x.kamae]])
 					if x.play.has("id") and (i == io or g.fase != "scelta"):
 						st.append("gioca «%s»" % Carte.nome(int(x.play.id)))
 		if not f.get("contr", {}).is_empty():

@@ -287,6 +287,17 @@ func _initialize() -> void:
 	ia.deck.append(-1)
 	await turno(53, -1)
 	ok(ia.stun_lato == 1 and not ia.deck.has(-1), "Solo: stordimento rivelato = turno saltato, messo da parte")
+	var ia15: Dictionary = ia.duplicate(true)
+	ia15.dead = false
+	ia15.wounds = 0
+	ia15.bleeds = 0
+	g._danno(ia15, 0, 1)
+	ok(ia15.wounds == 1 and ia15.bleeds == 0, "Solo 1.5: la ferita sanguinante vale come ferita")
+	ia15.wounds = int(ia15.lim) - 1
+	ia15.stun_lato = 1
+	g._verifica_morte(ia15)
+	ok(ia15.dead, "Solo 1.5: sconfitto quando gli stordimenti sono pari alle ferite rimaste")
+	g.over = false
 	# difesa: sceglie l'iniziativa dell'attacco del giocatore
 	metti(0, Vector2i(3, -2), 2)
 	metti(1, Vector2i(4, -2), 5)

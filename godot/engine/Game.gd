@@ -1,6 +1,6 @@
 class_name Game
 extends RefCounted
-## Motore di regole di Senjutsu — Regolamento 1a edizione + errata, carte risolte
+## Motore di regole di Senjutsu — Regolamento 1a edizione + errata (solitario: Regolamento 1.5), carte risolte
 ## riga per riga come stampate. Logica pura: ogni decisione passa da `_ask`, a cui
 ## risponde l'interfaccia (segnale `ask` + `answer`), un'IA (`deciders`) o un replay.
 
@@ -745,10 +745,8 @@ func _turno() -> void:
 			_log("%s è avvelenato: salta il turno." % f.name)
 		elif f.ai and id < 0:
 			f.stun_lato += 1
-			_log("%s è stordito: salta il turno (%d/%d stordimenti)." % [f.name, f.stun_lato, f.lim])
-			if f.stun_lato >= int(f.lim):
-				f.dead = true
-				_log("[b]%s è sconfitto[/b]: troppi stordimenti." % f.name)
+			_log("%s è stordito: salta il turno (stordimenti %d, ferite rimaste %d)." % [f.name, f.stun_lato, int(f.lim) - f.wounds - f.bleeds])
+			_verifica_morte(f)
 	if _fine():
 		_ev({"t": "reveal"})
 		return
@@ -833,12 +831,7 @@ func _scegli(f: Dictionary) -> void:
 		return
 	if f.ai:
 		if f.deck.is_empty():
-			_log("Il mazzo di %s è esaurito: subisce una ferita e lo rimescola." % f.name)
-			f.wounds += f.bleeds
-			f.bleeds = 0
-			_danno(f, 1, 0)
-			if f.dead:
-				return
+			_log("Il mazzo di %s è esaurito: rimescola gli scarti." % f.name)
 			f.deck = f.discard
 			f.discard = []
 			_mischia(f.deck)
@@ -1641,6 +1634,11 @@ func _verifica_morte(o: Dictionary) -> void:
 	if not o.dead and o.wounds + o.bleeds >= int(o.lim):
 		o.dead = true
 		_log("[b]%s è sconfitto.[/b]" % o.name)
+	# Regolamento 1.5: un avversario Solo cade quando gli stordimenti messi da parte
+	# sono pari alle ferite che gli restano.
+	if not o.dead and o.ai and not o.cane and int(o.stun_lato) > 0 and int(o.stun_lato) >= int(o.lim) - o.wounds - o.bleeds:
+		o.dead = true
+		_log("[b]%s è sconfitto[/b]: troppi stordimenti." % o.name)
 	_fine()
 
 
@@ -1648,6 +1646,10 @@ func _danno(o: Dictionary, w: int, bl: int, rinvia: bool = false) -> void:
 	if w + bl <= 0 or o.dead:
 		return
 	_svela(o)
+	if o.ai and not o.cane and bl > 0:
+		# Regolamento 1.5: per gli avversari Solo le ferite sanguinanti sono ferite normali
+		w += bl
+		bl = 0
 	if o.armour and w + bl >= 2:
 		if w > 0:
 			w -= 1
@@ -1716,34 +1718,8 @@ func _percorsi_ia(f: Dictionary, lines: Array, i: int) -> Dictionary:
 	return {"vie": fronte, "next": j}
 
 
-## Voto di una posizione per muoversi (più basso = migliore): distanza preferita,
-## fronte verso il giocatore, lato indicato dal Comportamento.
-func _voto_pos(f: Dictionary, pos: Vector2i, face: int) -> float:
-	var pl := _umano(f)
-	if pl.is_empty():
-		return 0.0
-	var v := absf(Hex.dist(pos, pl.pos) - float(f.raggio)) * 10.0
-	if not zona.is_empty() and zona.has(f.pos):
-		# taverna in fiamme: prima di tutto uscire
-		v = 0.0
-		if zona.has(pos):
-			var dz := 9
-			for c in cells:
-				if not zona.has(c):
-					dz = mini(dz, Hex.dist(pos, c))
-			v += 100.0 + dz * 30.0
-	if ghiaccio.get(pos, "") in ["coperto", "rotto"]:
-		v += 400.0
-	var d: int = absi(face - Hex.verso(pos, pl.pos))
-	v += minf(d, 6 - d) * 4.0
-	v += _lato(f, pl, pos) * 1.5
-	# Avversari a distanza (Regolamento, «Ranged»): prima di tutto serve la linea di vista.
-	if int(f.raggio) >= 3 and not in_vista(pos, face, pl.pos):
-		v += 25.0
-	if pos != f.pos:
-		v += 0.05
-	return v
-
+# Priorità di movimento degli avversari Solo (Regolamento 1.5, pag. 22-23). Ogni posizione
+# riceve una chiave: si confrontano le voci in ordine, vince la più bassa.
 
 func _lato(f: Dictionary, pl: Dictionary, pos: Vector2i) -> float:
 	var rel: int = (Hex.verso(pl.pos, pos) - int(pl.face) + 6) % 6
@@ -1755,28 +1731,32 @@ func _lato(f: Dictionary, pl: Dictionary, pos: Vector2i) -> float:
 	return float(m)
 
 
-## Voto di una posizione da cui attaccare (più alto = migliore; "colpisce" falso se a vuoto).
-func _voto_att(f: Dictionary, pos: Vector2i, face: int, griglia: Dictionary) -> Dictionary:
-	var pl := _umano(f)
-	var out := {"v": -1.0, "colpisce": false, "rischio": false}
-	if pl.is_empty():
-		return out
-	var eff := ""
-	for c in griglia.cells:
-		if Hex.walk(pos, face, c) == pl.pos:
-			eff = griglia.cells[c]
-	if eff == "":
-		return out
-	var w := 1.0
-	if eff.begins_with("x"):
-		w = 5.0
-	elif eff.begins_with("w2"):
-		w = 2.0
-	var v := w * 100.0
-	if (Hex.verso(pl.pos, pos) - int(pl.face) + 6) % 6 == 3:
-		v += 60.0
-	var bloccato: bool = _blocco_da(pos, pl) != null
-	var esposto := false
+func _retro(pl: Dictionary, pos: Vector2i) -> int:
+	var rel: int = (Hex.verso(pl.pos, pos) - int(pl.face) + 6) % 6
+	return mini(absi(rel - 3), 6 - absi(rel - 3))
+
+
+func _fronte(pl: Dictionary, pos: Vector2i, face: int) -> int:
+	var d: int = absi(face - Hex.verso(pos, pl.pos))
+	return mini(d, 6 - d)
+
+
+## Regole di scenario che vengono prima di tutto: ghiaccio fragile, uscire dalla taverna.
+func _chiave_scenario(f: Dictionary, pos: Vector2i) -> int:
+	var k := 0
+	if ghiaccio.get(pos, "") in ["coperto", "rotto"]:
+		k += 1000
+	if not zona.is_empty() and zona.has(f.pos) and zona.has(pos):
+		var dz := 9
+		for c in cells:
+			if not zona.has(c):
+				dz = mini(dz, Hex.dist(pos, c))
+		k += dz
+	return k
+
+
+## Vero se il giocatore, con un attacco ancora da risolvere in questo turno, colpirebbe `pos`.
+func _esposto(pl: Dictionary, pos: Vector2i) -> bool:
 	for en in queue:
 		if en.p != pl.i:
 			continue
@@ -1784,51 +1764,91 @@ func _voto_att(f: Dictionary, pos: Vector2i, face: int, griglia: Dictionary) -> 
 			if l.t == "grid" and l.mode == "atk":
 				for c in l.cells:
 					if Hex.walk(pl.pos, pl.face, c) == pos:
-						esposto = true
-	# Regolamento (attacchi Solo, 3C): meglio una casella da cui non si colpisce anche un altro avversario.
-	var amico := false
+						return true
+	return false
+
+
+## Esito di un attacco da una posizione: colpisce il giocatore? parato? quante ferite? colpisce un altro avversario?
+func _voto_att(f: Dictionary, pos: Vector2i, face: int, griglia: Dictionary) -> Dictionary:
+	var pl := _umano(f)
+	var out := {"colpisce": false, "parato": false, "ferite": 0, "amico": false}
+	if pl.is_empty():
+		return out
 	for c in griglia.cells:
-		var oc = _in_cella(Hex.walk(pos, face, c))
-		if oc != null and oc.i != f.i and oc.owner == f.owner and not str(griglia.cells[c]).begins_with("s"):
-			amico = true
-	if amico:
-		v -= 40.0
-	if bloccato:
-		v -= 45.0
-	if esposto:
-		v -= 35.0
-	if ghiaccio.get(pos, "") in ["coperto", "rotto"]:
-		v -= 2000.0
-	v -= _lato(f, pl, pos)
-	if pos != f.pos or face != f.face:
-		v -= 0.5
-	out.v = v
-	out.colpisce = true
-	out.rischio = bloccato or esposto or amico
+		var cl := Hex.walk(pos, face, c)
+		var eff: String = str(griglia.cells[c])
+		if cl == pl.pos:
+			out.colpisce = true
+			out.ferite = 5 if eff.begins_with("x") else (int(eff.substr(1, 1)) if eff.begins_with("w") else 1)
+		else:
+			var oc = _in_cella(cl)
+			if oc != null and oc.i != f.i and oc.owner == f.owner:
+				out.amico = true
+	if out.colpisce:
+		out.parato = _blocco_da(pos, pl) != null
 	return out
+
+
+## Chiave per la parte alta di una carta d'attacco.
+func _chiave_att(f: Dictionary, pos: Vector2i, face: int, griglia: Dictionary) -> Array:
+	var pl := _umano(f)
+	var a := _voto_att(f, pos, face, griglia)
+	var riesce: int = 0 if (a.colpisce and not a.parato) else 1
+	var ferite: int = -int(a.ferite) if riesce == 0 else 0
+	var amico: int = 1 if a.amico else 0
+	var esposto: int = 1 if _esposto(pl, pos) else 0
+	var raggio: int = absi(Hex.dist(pos, pl.pos) - int(f.raggio))
+	var coda: Array = [int(_lato(f, pl, pos)), _fronte(pl, pos, face), 0 if (pos == f.pos and face == f.face) else 1]
+	if f.post == "def":
+		return [_chiave_scenario(f, pos), esposto, amico, riesce, ferite, raggio, _retro(pl, pos)] + coda
+	# chi può almeno tentare l'attacco (anche parato) viene prima di chi non attacca affatto
+	return [_chiave_scenario(f, pos), riesce, 0 if a.colpisce else 1, ferite, _retro(pl, pos), amico, esposto, raggio] + coda
+
+
+## Chiave per le carte senza attacco e per la parte bassa delle carte d'attacco.
+func _chiave_mossa(f: Dictionary, pos: Vector2i, face: int) -> Array:
+	var pl := _umano(f)
+	var raggio: int = absi(Hex.dist(pos, pl.pos) - int(f.raggio))
+	var coda: Array = [0 if (pos == f.pos and face == f.face) else 1]
+	if int(f.raggio) >= 3:
+		return [_chiave_scenario(f, pos), 0 if in_vista(pos, face, pl.pos) else 1, raggio, _fronte(pl, pos, face), _retro(pl, pos), int(_lato(f, pl, pos))] + coda
+	return [_chiave_scenario(f, pos), _fronte(pl, pos, face), raggio, _retro(pl, pos), int(_lato(f, pl, pos))] + coda
+
+
+func _meglio(a: Array, b: Array) -> bool:
+	for i in a.size():
+		if a[i] != b[i]:
+			return a[i] < b[i]
+	return false
 
 
 func _pianifica(f: Dictionary, lines: Array, i: int, cerca_attacco: bool) -> Array:
 	var r := _percorsi_ia(f, lines, i)
 	var nx: int = r.next
+	if _umano(f).is_empty():
+		return [[f.pos, f.face]]
 	var griglia = null
 	if cerca_attacco and nx < lines.size() and lines[nx].t == "grid" and lines[nx].mode == "atk":
 		griglia = lines[nx]
+	if griglia == null:
+		# se è già rivolto al giocatore (o lo vede) e alla distanza preferita, non si muove
+		var qui := _chiave_mossa(f, f.pos, f.face)
+		if qui[0] == 0 and qui[1] == 0 and qui[2] == 0:
+			for via in r.vie:
+				if via.pos == f.pos and via.face == f.face:
+					return via.st.duplicate()
 	var meglio: Array = []
-	var bv := -1e9
+	var bk: Array = []
 	for via in r.vie:
-		var v := -_voto_pos(f, via.pos, via.face)
-		if griglia != null:
-			var a := _voto_att(f, via.pos, via.face, griglia)
-			if a.colpisce:
-				v = 1000.0 + a.v
-		if v > bv:
-			bv = v
+		var k: Array = _chiave_att(f, via.pos, via.face, griglia) if griglia != null else _chiave_mossa(f, via.pos, via.face)
+		if bk.is_empty() or _meglio(k, bk):
+			bk = k
 			meglio = via.st
 	return meglio.duplicate()
 
 
-## Carta Solo con "OPPURE": la parte alta si usa solo se permette di attaccare.
+## Carta Solo con "OPPURE": la parte alta si usa se, movimento compreso, permette di attaccare
+## il giocatore (anche se l'attacco verrà parato: «Commit To Hit»).
 func _decidi_or(f: Dictionary, lines: Array) -> Dictionary:
 	for l in lines:
 		if l.t == "ranged":
@@ -1849,19 +1869,17 @@ func _decidi_or(f: Dictionary, lines: Array) -> Dictionary:
 			gi += 1
 	if gi >= lines.size() or lines[gi].t != "grid":
 		return {"attacca": false, "piano": []}
-	var meglio = null
-	var bv := -1e9
-	var rischio := false
+	var puo := false
+	var meglio: Array = []
+	var bk: Array = []
 	for via in vie:
-		var a := _voto_att(f, via.pos, via.face, lines[gi])
-		if a.colpisce and a.v > bv:
-			bv = a.v
+		if _voto_att(f, via.pos, via.face, lines[gi]).colpisce:
+			puo = true
+		var k := _chiave_att(f, via.pos, via.face, lines[gi])
+		if bk.is_empty() or _meglio(k, bk):
+			bk = k
 			meglio = via.st
-			rischio = a.rischio
-	if meglio == null:
-		return {"attacca": false, "piano": []}
-	# Atteggiamento Difensivo: rinuncia se l'attacco verrebbe parato o se resterebbe esposto.
-	if f.post == "def" and rischio:
+	if not puo:
 		return {"attacca": false, "piano": []}
 	return {"attacca": true, "piano": meglio.duplicate()}
 
@@ -1915,24 +1933,15 @@ func _blocco_riuscito(b: Dictionary, att: Dictionary) -> void:
 			break
 		cl += 1
 	if d.ai and b.next < b.lines.size() and b.lines[b.next].t == "counter":
-		# Contrattacco Solo: si scarta la prima carta del mazzo; se ha un attacco, 1 ferita.
+		# Contrattacco Solo (Regolamento 1.5): se l'iniziativa dell'attacco parato coincide, 1 ferita subito.
 		var vv: Array = []
 		for v in b.lines[b.next].v:
 			vv.append(int(v))
-		if vv.has(cur_init) and not d.deck.is_empty() and not att.dead:
-			var top: int = d.deck.pop_back()
-			d.discard.append(top)
-			var attacca := false
-			if top >= 0:
-				for sg in Carte.carta(top).segs:
-					for l in sg.lines:
-						if l.t == "grid" and l.mode == "atk":
-							attacca = true
-			_log("Contrattacco di %s: scarta «%s» dal mazzo." % [d.name, Carte.nome(top)])
+		if vv.has(cur_init) and not att.dead:
+			_log("[b]Contrattacco[/b] di %s." % d.name)
 			d.reaz = true
-			if attacca:
-				autore = d.i
-				_danno(att, 1, 0)
+			autore = d.i
+			_danno(att, 1, 0)
 	# Contrattacco: se l'iniziativa dell'attacco parato coincide, si può giocare subito
 	# una carta Attacco non speciale di iniziativa uguale o inferiore.
 	if false:
@@ -2492,7 +2501,14 @@ func _fx_bersaglio(f: Dictionary, o: Dictionary, e: Dictionary, n: int) -> void:
 		"view_hand":
 			var viste: Array = o.hand.duplicate()
 			if o.ai:
+				if o.deck.size() < 2:
+					o.deck.append_array(o.discard)
+					o.discard = []
+					_mischia(o.deck)
 				viste = o.deck.slice(maxi(0, o.deck.size() - 2))
+				if viste.size() == 2 and rng.randi_range(0, 1) == 1:
+					o.deck[o.deck.size() - 1] = viste[0]
+					o.deck[o.deck.size() - 2] = viste[1]
 			_log("%s guarda la mano di %s." % [f.name, o.name])
 			_ev({"t": "view", "p": f.i, "cards": viste})
 		"steal_focus":

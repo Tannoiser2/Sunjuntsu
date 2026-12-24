@@ -1,5 +1,17 @@
 # Novità
 
+## 1.21.0 — Solitario secondo il Regolamento 1.5
+- Gli avversari Solo (Solitario e Campagna) seguono ora il Regolamento 1.5:
+  - si muovono con le tabelle di priorità ufficiali, diverse per atteggiamento offensivo e difensivo e
+    per avversari da mischia e a distanza; se sono già rivolti a te alla distanza preferita restano fermi;
+  - scelgono la parte alta di una carta d'attacco ogni volta che possono attaccarti, anche se parerai;
+  - uno stordimento rivelato si mette da parte: l'avversario cade quando gli stordimenti sono pari
+    alle ferite che gli restano;
+  - le ferite sanguinanti valgono come ferite normali;
+  - a mazzo esaurito rimescolano gli scarti senza subire ferite;
+  - il contrattacco di una loro difesa ti infligge subito 1 ferita;
+  - «guarda la mano»: vedi le prime due carte del mazzo, che poi vengono rimescolate in cima.
+
 ## 1.20.1 — Controllo di tutte le carte
 - Confronto di tutte le 344 carte con le immagini originali. Corrette le griglie d'attacco di: Stoccata di
   Jumonji Yari (distanza 3), Squarcio dell'Onda Zen, Distruzione Satori, Cresta dell'Onda, Morso del
