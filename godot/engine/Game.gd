@@ -1737,6 +1737,9 @@ func _voto_pos(f: Dictionary, pos: Vector2i, face: int) -> float:
 	var d: int = absi(face - Hex.verso(pos, pl.pos))
 	v += minf(d, 6 - d) * 4.0
 	v += _lato(f, pl, pos) * 1.5
+	# Avversari a distanza (Regolamento, «Ranged»): prima di tutto serve la linea di vista.
+	if int(f.raggio) >= 3 and not in_vista(pos, face, pl.pos):
+		v += 25.0
 	if pos != f.pos:
 		v += 0.05
 	return v
@@ -1782,6 +1785,14 @@ func _voto_att(f: Dictionary, pos: Vector2i, face: int, griglia: Dictionary) -> 
 				for c in l.cells:
 					if Hex.walk(pl.pos, pl.face, c) == pos:
 						esposto = true
+	# Regolamento (attacchi Solo, 3C): meglio una casella da cui non si colpisce anche un altro avversario.
+	var amico := false
+	for c in griglia.cells:
+		var oc = _in_cella(Hex.walk(pos, face, c))
+		if oc != null and oc.i != f.i and oc.owner == f.owner and not str(griglia.cells[c]).begins_with("s"):
+			amico = true
+	if amico:
+		v -= 40.0
 	if bloccato:
 		v -= 45.0
 	if esposto:
@@ -1793,7 +1804,7 @@ func _voto_att(f: Dictionary, pos: Vector2i, face: int, griglia: Dictionary) -> 
 		v -= 0.5
 	out.v = v
 	out.colpisce = true
-	out.rischio = bloccato or esposto
+	out.rischio = bloccato or esposto or amico
 	return out
 
 
@@ -1822,7 +1833,7 @@ func _decidi_or(f: Dictionary, lines: Array) -> Dictionary:
 	for l in lines:
 		if l.t == "ranged":
 			var pl := _umano(f)
-			var ok: bool = not pl.is_empty() and Hex.dist(f.pos, pl.pos) <= int(l.get("r", 1)) and _iniz_bassa(pl) < cur_init
+			var ok: bool = not pl.is_empty() and Hex.dist(f.pos, pl.pos) <= int(l.get("r", 1)) and _iniz_bassa(pl) < cur_init and in_vista(f.pos, f.face, pl.pos)
 			return {"attacca": ok, "piano": []}
 	var m := 0
 	while m < lines.size() and lines[m].t != "move" and lines[m].t != "grid":

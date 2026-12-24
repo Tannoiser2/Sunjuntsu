@@ -1,5 +1,17 @@
 # Novità
 
+## 1.20.1 — Controllo di tutte le carte
+- Confronto di tutte le 344 carte con le immagini originali. Corrette le griglie d'attacco di: Stoccata di
+  Jumonji Yari (distanza 3), Squarcio dell'Onda Zen, Distruzione Satori, Cresta dell'Onda, Morso del
+  Cielo (parte in Disperazione), Affondo di Montagna, Fiume in Piena, e delle versioni Solo di
+  Distruzione Satori, Squarcio dell'Onda Zen e Fiume in Piena.
+- Costo corretto a 3 focus per Puntura d'Ombra e Abbraccio Silenzioso; Scambio della Montagna (Solo) è
+  una Difesa, come sulla carta.
+- Avversari Solo: gli attacchi a distanza richiedono la linea di vista anche nella scelta fra parte alta
+  e bassa della carta; arcieri e archibugieri si spostano per vedere il bersaglio; un avversario evita,
+  se può, di colpire anche un altro avversario.
+- Descrizioni delle caselle a distanza 3 e 4 corrette nei testi delle carte.
+
 ## 1.20.0 — Campagna completa e racconto a fumetto
 - Tutti e sei gli scenari della Via del Ronin sono giocabili: Rabbia ardente (taverna in fiamme su due
   tavolieri), L'occhio nascosto (duello con la Guerriera), Porte gelate (il ponte verso la fortezza),

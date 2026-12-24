@@ -328,7 +328,7 @@ card(218, "Carta Speciale Assassino", "core", 0, seg(
 card(138, "Taglio di Tanto", "attack", 5, seg(
     fx(e("discard", n=1)), move(step([5, 1], 1)), move(rot(1), f=1), atk({"0": "w1"})), core=True, weapon="Tanto")
 gr220 = atk({"0": "x"}); gr220["retro"] = True
-card(220, "Puntura d'Ombra", "attack", 6, seg(occ(alt(9)), gr220), focus=2)
+card(220, "Puntura d'Ombra", "attack", 6, seg(occ(alt(9)), gr220), focus=3)
 card(221, "Passo nell'Ombra", "defence", 7, seg(
     occ(alt(9)), move(step(ANY, 1), step(ANY, 1), seq=True), move(rot(1)), fx(e("conceal"))))
 card(222, "Bacio del Ragno", "attack", 1, seg(move(rot(1)), atk({"5": "w2", "0": "w2", "1": "w2"})))
@@ -367,9 +367,9 @@ card(260, "Carta Speciale Monaco", "core", 0, seg(
     fx(e("discard", n=1)), move(step(ANY, 1), rot(2)),
     OR(fx(e("draw", n=2)), fx(e("discard", n=2), e("search_illum")), fx(e("change", n=1)))), core=True)
 card(133, "Stoccata di Jumonji Yari", "attack", 2, seg(
-    fx(e("discard", n=1)), move(step(FANUP, 1), f=1), atk({"05": "w1", "00": "w1", "01": "w1"})),
+    fx(e("discard", n=1)), move(step(FANUP, 1), f=1), atk({"005": "w1", "000": "w1", "001": "w1"})),
     core=True, weapon="Yari")
-card(262, "Squarcio dell'Onda Zen", "attack", 6, seg(alt(8, f=2), atk({"5": "x", "0": "x", "1": "x"})),
+card(262, "Squarcio dell'Onda Zen", "attack", 6, seg(alt(8, f=2), atk({"05": "x", "00": "x", "01": "x"})),
     focus=2, req=BA)
 card(263, "Corpo Illuminato", "meditation", "-", seg(
     fx(e("wounds_to_stun")), fx(e("switch", to=DE)), fx(e("illum_search")), fx(e("illumina", bonus="wounds"))),
@@ -383,12 +383,12 @@ card(266, "Chiarezza di Intenti", "defence", 8, seg(
 card(267, "Mente Serena", "meditation", 6, seg(
     OR(move(step(FANUP, 2), rot(1)), move(step(FANDN, 1), rot(2), k=BA)), fx(e("focus", n=1)), fx(e("switch", to="any"))))
 card(268, "Distruzione Satori", "attack", 4, seg(
-    move(step(F, 1), rot(1), seq=True), atk({"1": "w1", "2": "w1"}), IFS, fx(e("t_discard", n=1), k=AG)))
+    move(step(F, 1), rot(1), seq=True), atk({"01": "w1", "1": "w1"}), IFS, fx(e("t_discard", n=1), k=AG)))
 card(269, "Carica del Cervo", "attack", 6, seg(
     move(rot(1)), atk({"0": "w1", "00": "w1"}), IFS, fx(e("push", n=2)), move(step(F, 2, False)), fx(e("advantage"))))
 card(270, "Cresta dell'Onda", "attack", 7,
-    seg(move(step(B, 1)), atk({"5": "w1", "0": "w1"})),
-    seg(g(atk({"0": "w1", "1": "w1", "2": "w1"}), f=1), move(step(F, 1), k=AG), init=5))
+    seg(move(step(B, 1)), atk({"05": "w1", "00": "w1"})),
+    seg(g(atk({"00": "w1", "01": "w1", "1": "w1"}), f=1), move(step(F, 1), k=AG), init=5))
 card(271, "Colpo del Palmo", "attack", 5, seg(
     atk({"0": "a"}), ast(e("t_stun"), e("t_hobble")), IFS, fx(e("t_lose_focus", n=1)),
     fx(e("push", n=1), k=BA), fx(e("change", n=1))), instant="rep")
@@ -540,11 +540,11 @@ card(294, "Carta Speciale Onna-Bugeisha", "core", 0, seg(
 card(137, "Affondo di Naginata", "attack", 4,
     seg(fx(e("discard", n=1)), atk({"00": "w1", "01": "w1", "1": "w1"})),
     seg(move(step(ANY, 1), rot(1), f=1), init=1), core=True, weapon="Naginata")
-card(296, "Abbraccio Silenzioso", "attack", 7, seg(move(rot(3)), atk({"00": "w3", "01": "w2", "11": "w1"})), focus=2)
+card(296, "Abbraccio Silenzioso", "attack", 7, seg(move(rot(3)), atk({"00": "w3", "01": "w2", "11": "w1"})), focus=3)
 C["296"]["req_d"] = True
 card(297, "Morso del Cielo", "attack", 8,
     seg(atk({c: "w1" for c in RING2})),
-    seg(dsp(atk({"5": "w1", "0": "w1", "1": "w1"})), dsp(fx(e("draw_exact", n=2))), init=7), focus=2, req=AG)
+    seg(dsp(atk({"05": "w1", "00": "w1", "01": "w1"})), dsp(fx(e("draw_exact", n=2))), init=7), focus=2, req=AG)
 card(298, "Istinto Furioso", "meditation", 4, seg(
     OR(fx(e("draw_return", n=3)), dsp(fx(e("draw_return", n=5))))), focus=1, instant="rep")
 gr299 = blk("5", "0", "1"); gr299["cells"]["4"] = "sa"; gr299["cells"]["2"] = "sa"; gr299["ad"] = True
@@ -562,7 +562,7 @@ card(302, "Schivata di Uragano", "defence", 8,
     seg(dsp(move(step(FANDN, 1))), move(rot(1), k=BA), fx(e("switch", to=DE)), init=1), focus=1)
 card(303, "Affondo di Montagna", "attack", 6, seg(
     dsp(alt(8)), move(step(B, 1)), move(rot(1, False), k=AG),
-    atk({"00": "w1", "0": "w1", "55": "a"}), dsp(ast(e("add_wound", n=2))), fx(e("switch", to=DE))))
+    atk({"00": "w1", "05": "w1", "55": "a"}), dsp(ast(e("add_wound", n=2))), fx(e("switch", to=DE))))
 card(304, "Colpo alle Caviglie (Onna)", "attack", 3,
     seg(move(step(FANDN, 1, False), rot(1, False)), atk({"00": "w1", "01": "w1"})),
     seg(move(rot(1)), fx(e("draw", n=1)), fx(e("draw", n=2), k=BA), init=2))
@@ -570,7 +570,7 @@ card(305, "Mente Strepitante", "meditation", 4, seg(
     move(step(ANY, 1), rot(1)), move(step(ANY, 1), rot(1), k=BA), dsp(move(step(ANY, 1), rot(1))),
     fx(e("view_hand")), dsp(fx(e("draw_exact", n=2))), fx(e("change", n=1), k=DE)))
 card(306, "Fiume in Piena", "attack", 6, seg(
-    move(rot(1)), atk({"5": "w1", "0": "w1", "1": "w1"}),
+    move(rot(1)), atk({"05": "w1", "00": "w1", "01": "w1"}),
     IFS, dsp(fx(e("t_stun"), e("t_hobble"))), move(step(B, 1), k=DE), fx(e("focus", n=1), k=BA)))
 card(143, "Calcio Incrociato", "attack", 7, seg(
     alt(4, k=DE), move(step(F, 1)), move(rot(1), k=AG), atk({"0": "w1"}), IFS, fx(e("t_hobble"))), focus=1)
@@ -819,6 +819,7 @@ solo(5001, "Obbedienza (Solo)", "defence", [7, 3], seg(blk("0", "1", "2"), IFS, 
     seg(CHG, move(step(ANY, 1), rot(1)), RST, init=2))
 oppure(5002, "Colpo della Roccia (Solo)", 3, [CHG, move(step([5, 1], 1), rot(1)), atk({"0": "w1", "1": "w1"})], 3, [move(step(ANY, 2), rot(1))])
 oppure(5003, "Scambio della Montagna (Solo)", 7, [atk({"0": "a"}), ast(e("swap")), IFS, move(rot(3))], 5, [move(step(FANUP, 1), rot(1))])
+C["5003"]["type"] = "defence"   # sulla carta è una Difesa
 oppure(5004, "Colpo Astuto (Solo)", 7, [atk({"5": "w1", "0": "w1", "1": "w1"}), IFS, fx(e("t_discard", n=1))], 4, [move(step(ANY, 1), rot(1))])
 
 solo(5101, "Intuizione Oscura (Solo)", "meditation", 7, seg(fx(e("t_shuffle_type", type="attack")),
@@ -865,10 +866,10 @@ solo(5604, "Avanzata in Duello (Solo)", "meditation", 5, seg(CHG, move(rot(2)), 
 oppure(5690, "La Temuta Polvere Nera (Solo, Incubo)", 7, [ranged("diff", 6), fx(e("ai_remove"))], 2, [CHG, move(step(ANY, 1), rot(1)), RST], nightmare=True, range=6)
 
 solo(5701, "Sentiero Illuminato", "meditation", 1, seg(fx(e("sentiero"))))
-oppure(5702, "Distruzione Satori (Solo)", 4, [move(step(F, 1)), move(rot(1)), atk({"1": "w1", "2": "w1"}), IFS, fx(e("t_discard", n=1))], 2, [move(step(ANY, 1), rot(1))])
+oppure(5702, "Distruzione Satori (Solo)", 4, [move(step(F, 1)), move(rot(1)), atk({"01": "w1", "1": "w1"}), IFS, fx(e("t_discard", n=1))], 2, [move(step(ANY, 1), rot(1))])
 oppure(5703, "Colpo del Palmo (Solo)", 5, [move(rot(1)), atk({"0": "a"}), ast(e("t_stun"), e("t_hobble")), IFS, fx(e("t_lose_focus", n=1))], 3, [CHG, move(step(ANY, 2), rot(1))])
 solo(5704, "Blocco Risoluto (Solo)", "defence", [8, 4], seg(move(rot(1)), blk("5", "0", "1")), seg(CHG, move(step(FANDN, 1)), RST, init=3))
-oppure(5790, "Squarcio dell'Onda Zen (Solo, Incubo)", 8, [atk({"5": "x", "1": "x", "0": "w2"})], 8, [move(step(FANDN, 1)), RST], nightmare=True)
+oppure(5790, "Squarcio dell'Onda Zen (Solo, Incubo)", 8, [atk({"05": "x", "00": "x", "01": "x", "0": "w2"})], 8, [move(step(FANDN, 1)), RST], nightmare=True)
 C["5790"]["req_sent"] = True
 
 oppure(5801, "Puntura dello Scorpione (Solo)", 8, [move(step(F, 1), rot(1)), atk({"0": "w1"}), IFS, fx(e("t_poison")), fx(e("t_discard", n=1))], 2, [move(step(FANUP, 1), rot(1))])
@@ -879,7 +880,7 @@ oppure(5804, "Lancio di Senbon (Solo)", 4, [ranged("b", 2)], 2, [move(step(ANY, 
 oppure(5890, "Zanmato (Solo, Incubo)", 6, [move(step([5], 2)), atk({"1": "w2", "2": "w2"}), IFS, RST], 1, [move(step(ANY, 2)), RST], nightmare=True)
 C["5890"]["zanmato"] = True
 
-oppure(5901, "Fiume in Piena (Solo)", 6, [move(rot(1)), atk({"5": "w1", "0": "w1", "1": "w1"}), IFS, dsp(fx(e("t_stun"), e("t_hobble"))), move(step(B, 1))], 2, [move(step(ANY, 1), rot(2))])
+oppure(5901, "Fiume in Piena (Solo)", 6, [move(rot(1)), atk({"05": "w1", "00": "w1", "01": "w1"}), IFS, dsp(fx(e("t_stun"), e("t_hobble"))), move(step(B, 1))], 2, [move(step(ANY, 1), rot(2))])
 solo(5902, "Mente Strepitante (Solo)", "meditation", 4, seg(CHG, move(step(ANY, 2), rot(2)), dsp(move(step(ANY, 1), rot(1)))))
 oppure(5903, "Colpo in Caduta (Solo)", 4, [atk({"05": "w1", "0": "w1", "1": "w1"}), IFS, fx(e("push", n=1)), move(step(FANDN, 1))], 4, [CHG, move(step(ANY, 1))])
 solo(5904, "Guardia Furente (Solo)", "defence", [7, 3], seg(blk("5", "0", "1"), dsp(counter(7, 6, 5))), seg(move(step(FANDN, 1)), RST, init=1))

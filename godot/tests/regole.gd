@@ -348,11 +348,11 @@ func _initialize() -> void:
 	print("Assassino")
 	nuovo("assassin", "warrior")
 	ok(g.F[0].lim == 4 and g.F[0].mano == 6, "Assassino: 4 ferite, mano 6")
-	g.F[0].focus = 2
+	g.F[0].focus = 3
 	await turno(220, 116)  # Puntura d'Ombra di fronte al bersaglio: requisito non soddisfatto
 	ok(not g.F[1].dead, "Puntura d'Ombra: di fronte non colpisce")
 	nuovo("assassin", "warrior")
-	g.F[0].focus = 2
+	g.F[0].focus = 3
 	g.F[0].occ = true
 	metti(1, Vector2i(4, -2), 2)   # il bersaglio dà le spalle
 	await turno(220, 53)
@@ -435,7 +435,7 @@ func _initialize() -> void:
 	nuovo("onna", "warrior")
 	ok(not g.giocabile(g.F[0], 296) and not g.disperata(g.F[0]), "Onna: Abbraccio Silenzioso richiede Disperazione")
 	g.F[0].wounds = 3
-	g.F[0].focus = 2
+	g.F[0].focus = 3
 	ok(g.disperata(g.F[0]) and g.giocabile(g.F[0], 296), "Disperazione a 2 ferite dalla sconfitta")
 	nuovo("sailor", "warrior")
 	ok(not g.giocabile(g.F[0], 281), "Lancio di Pugnale richiede la Kamae a Distanza")

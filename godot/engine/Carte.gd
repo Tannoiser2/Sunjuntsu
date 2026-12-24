@@ -278,9 +278,16 @@ static func riga(ln: Dictionary) -> String:
 static func cella_nome(c: String) -> String:
 	if c.length() == 1:
 		return Hex.NOMI_DIR[int(c)]
-	if c[0] == c[1]:
-		return Hex.NOMI_DIR[int(c[0])] + " a distanza 2"
-	return "%s+%s (dist. 2)" % [Hex.NOMI_DIR[int(c[0])], Hex.NOMI_DIR[int(c[1])]]
+	var uguali := true
+	for i in c.length():
+		if c[i] != c[0]:
+			uguali = false
+	if uguali:
+		return "%s a distanza %d" % [Hex.NOMI_DIR[int(c[0])], c.length()]
+	if c.length() == 2:
+		return "%s+%s (dist. 2)" % [Hex.NOMI_DIR[int(c[0])], Hex.NOMI_DIR[int(c[1])]]
+	# distanza 3 o più: tanti passi nella prima direzione, l'ultimo di lato
+	return "%s x%d + %s (dist. %d)" % [Hex.NOMI_DIR[int(c[0])], c.length() - 1, Hex.NOMI_DIR[int(c[c.length() - 1])], c.length()]
 
 
 ## Testo completo della carta (per tooltip, editor e verifica).
