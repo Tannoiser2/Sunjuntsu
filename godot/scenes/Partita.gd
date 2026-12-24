@@ -2,7 +2,7 @@ extends Node
 ## Tavolo di gioco: tabellone 3D con pedine, schede dei combattenti, mano di carte
 ## e risoluzione guidata. Funziona con mouse e con il tocco (iPad).
 
-const CARTA_MANO := Vector2(124, 173)
+const CARTA_MANO := Vector2(150, 209)
 const CARTA_TAV := Vector2(128, 178)
 
 var g: Game
@@ -462,6 +462,7 @@ func _mostra_fine() -> void:
 # ─────────────────────────── Mondo 3D ───────────────────────────
 
 var celle_campo: Array = []
+var campo_rett := Rect2(-1, -6, 11, 13)
 var segni_ghiaccio := {}
 
 
@@ -471,15 +472,15 @@ func _mondo() -> void:
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("14110f")
+	e.background_color = Color("1a1512")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(1, 1, 1)
-	e.ambient_light_energy = 0.85
+	e.ambient_light_energy = 0.7
 	we.environment = e
 	mondo.add_child(we)
 	var sole := DirectionalLight3D.new()
 	sole.rotation_degrees = Vector3(-55, 35, 0)
-	sole.light_energy = 1.2
+	sole.light_energy = 0.9
 	mondo.add_child(sole)
 	var m: Dictionary = Carte.db().maps[Sessione.setup.get("mappa", "villaggio") if Sessione.setup.get("modo", "") == "campagna" else "villaggio"]
 	var strati := Carte.strati_mappa(m)
@@ -496,10 +497,23 @@ func _mondo() -> void:
 		mat.albedo_texture = load("res://assets/maps/" + sm.img)
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.albedo_color = Color(0.9, 0.89, 0.87)
 		mi.material_override = mat
 		# il primo strato sta sopra gli altri
 		mi.position = Vector3((iw / 2.0 - float(sm.origin_px[0])) * k, -0.02 - 0.006 * si, (ih / 2.0 - float(sm.origin_px[1])) * k)
 		mondo.add_child(mi)
+	# tavolo sotto il campo: stuoia scura a trama, al posto del nero
+	var tav := MeshInstance3D.new()
+	var tpm := PlaneMesh.new()
+	tpm.size = Vector2(160, 160)
+	tav.mesh = tpm
+	var tmat := StandardMaterial3D.new()
+	tmat.albedo_texture = load("res://assets/maps/tavolo.webp")
+	tmat.uv1_scale = Vector3(20, 20, 1)
+	tmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tav.material_override = tmat
+	tav.position = Vector3(0, -0.08, 0)
+	mondo.add_child(tav)
 	celle_campo = Carte.celle_mappa(m)
 	var esag := _mesh_esagono(0.93)
 	for cell in celle_campo:
@@ -529,27 +543,36 @@ func _mondo() -> void:
 ## Inquadra tutto il campo nello spazio libero fra le schede laterali e la mano.
 func _inquadra() -> void:
 	var vs: Vector2 = get_viewport().get_visible_rect().size
-	var libero: float = maxf(0.3, (vs.x - 640.0) / vs.x)
-	var tf: float = tan(deg_to_rad(cam.fov * 0.5))
-	var mezza: float = tf * vs.x / vs.y
 	yaw = 0.0
 	pitch = 1.12
 	# riquadro che contiene tutte le caselle del campo
 	var r := Rect2(Hex.centro(celle_campo[0]), Vector2.ZERO)
 	for x in celle_campo:
 		r = r.expand(Hex.centro(x))
-	r = r.grow(1.1)
-	var sopra := 120.0
-	var sotto := CARTA_MANO.y + 14.0
-	var alto: float = maxf(0.35, (vs.y - sopra - sotto) / vs.y)
-	var d_larg: float = (r.size.x + 0.4) / (libero * 2.0 * mezza)
-	var d_alt: float = (r.size.y + 1.0) * sin(pitch) / (alto * 2.0 * tf)
-	dist = clampf(maxf(d_larg, d_alt), 8.0, 40.0)
-	var unita_px: float = 2.0 * dist * tf / vs.y
+	r = r.grow(1.0)
+	campo_rett = r
+	# spazio libero sullo schermo: sotto il riquadro in alto, sopra la mano, fra le schede
+	var lato: float = minf(250.0, vs.x * 0.22)
+	var libero := Rect2(lato, 112.0, vs.x - 2.0 * lato, vs.y - 112.0 - CARTA_MANO.y - 18.0)
+	var angoli: Array = [Vector3(r.position.x, 0, r.position.y), Vector3(r.end.x, 0, r.position.y),
+		Vector3(r.position.x, 0, r.end.y), Vector3(r.end.x, 0, r.end.y)]
 	var c := r.get_center()
-	perno.position = Vector3(c.x, 0, c.y + (sotto - sopra) * 0.5 * unita_px / sin(pitch))
-	vista_base = [perno.position, dist]
+	perno.position = Vector3(c.x, 0, c.y)
+	# si allontana finché tutto il campo sta nello spazio libero, ricentrandolo a ogni passo
+	dist = 7.0
+	for _giro in 80:
+		_aggiorna_cam()
+		var pr := Rect2(cam.unproject_position(angoli[0]), Vector2.ZERO)
+		for a in angoli:
+			pr = pr.expand(cam.unproject_position(a))
+		var px: float = 2.0 * dist * tan(deg_to_rad(cam.fov * 0.5)) / vs.y
+		perno.position.x += (pr.get_center().x - libero.get_center().x) * px
+		perno.position.z += (pr.get_center().y - libero.get_center().y) * px / sin(pitch)
+		if pr.size.x <= libero.size.x and pr.size.y <= libero.size.y:
+			break
+		dist += 0.6
 	_aggiorna_cam()
+	vista_base = [perno.position, dist]
 
 
 ## Telecamera che segue l'azione (opzione del menu): si avvicina dove succede qualcosa e poi torna.
@@ -593,9 +616,9 @@ func _mesh_esagono(r: float) -> ArrayMesh:
 
 func _aggiorna_cam() -> void:
 	pitch = clampf(pitch, 0.45, 1.5)
-	dist = clampf(dist, 5.0, 32.0)
-	perno.position.x = clampf(perno.position.x, -1.0, 10.0)
-	perno.position.z = clampf(perno.position.z, -6.0, 7.0)
+	dist = clampf(dist, 5.0, 60.0)
+	perno.position.x = clampf(perno.position.x, campo_rett.position.x - 3.0, campo_rett.end.x + 3.0)
+	perno.position.z = clampf(perno.position.z, campo_rett.position.y - 3.0, campo_rett.end.y + 6.0)
 	var o := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist
 	cam.position = o
 	cam.look_at(perno.global_position, Vector3.UP)
@@ -1088,7 +1111,7 @@ func _hud() -> void:
 	# in basso solo la mano
 	box_mano = HBoxContainer.new()
 	box_mano.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	box_mano.offset_left = 110
+	box_mano.offset_left = 10
 	box_mano.offset_right = -110
 	box_mano.offset_bottom = -6
 	box_mano.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -1421,7 +1444,7 @@ func _aggiorna() -> void:
 		var id: int = f.play.get("id", -99)
 		var coperta: bool = id != -99 and g.fase == "scelta" and i != io
 		s.giocata.texture_normal = null if (id == -99 or coperta) else _tex_carta(id)
-		s.dorso.visible = id == -99 or coperta
+		s.dorso.visible = coperta
 		s.dl.text = "" if id == -99 else "Carta coperta"
 		if id != -99 and not coperta and f.play.has("init"):
 			s.giocata.tooltip_text = "Iniziativa %d" % int(f.play.init)
@@ -1446,13 +1469,16 @@ func _aggiorna_mano() -> void:
 			scelte[int(o.card)] = true
 	var mano: Array = f.hand.duplicate()
 	mano.sort()
-	var spazio: float = get_viewport().get_visible_rect().size.x - 220.0
+	# carte grandi: se non ci stanno si sovrappongono a ventaglio (resta visibile il lato
+	# sinistro, con iniziativa, costo e simboli), senza rimpicciolirle
+	var spazio: float = get_viewport().get_visible_rect().size.x - 130.0
 	var dim := CARTA_MANO
 	var sep := 6.0
-	if mano.size() > 0 and mano.size() * (dim.x + sep) - sep > spazio:
-		dim = CARTA_MANO * maxf(0.62, (spazio + sep) / (mano.size() * (CARTA_MANO.x + sep)))
-		if mano.size() * (dim.x + sep) - sep > spazio:
-			sep = (spazio - mano.size() * dim.x) / maxf(1.0, mano.size() - 1.0)
+	if mano.size() > 1 and mano.size() * (dim.x + sep) - sep > spazio:
+		sep = (spazio - mano.size() * dim.x) / (mano.size() - 1.0)
+		if dim.x + sep < 70.0:
+			dim = CARTA_MANO * 0.85
+			sep = maxf(60.0 - dim.x, (spazio - mano.size() * dim.x) / (mano.size() - 1.0))
 	box_mano.add_theme_constant_override("separation", int(sep))
 	box_mano.custom_minimum_size = Vector2(0, dim.y)
 	for id in mano:

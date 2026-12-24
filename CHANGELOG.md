@@ -1,5 +1,15 @@
 # Novità
 
+## 1.22.0 — Interfaccia rivista
+- Campagna: nuova schermata con il tavoliere innevato sullo sfondo, scenari con sigillo numerato e
+  stato, tavola del fumetto da toccare per il racconto, avversari con ritratto, testi più grandi.
+- Partita: carte della mano più grandi (se sono tante si sovrappongono a ventaglio invece di
+  rimpicciolirsi), niente riquadro vuoto sotto la Kamae, stuoia scura al posto dello sfondo nero,
+  luce più morbida su mappa e miniature.
+- L'inquadratura iniziale mostra sempre tutto il campo, anche il ponte e il lago della campagna; la
+  vista si può spostare su tutta la mappa.
+- Bottoni e menu a tendina come tavolette laccate con filo d'oro.
+
 ## 1.21.0 — Solitario secondo il Regolamento 1.5
 - Gli avversari Solo (Solitario e Campagna) seguono ora il Regolamento 1.5:
   - si muovono con le tabelle di priorità ufficiali, diverse per atteggiamento offensivo e difensivo e

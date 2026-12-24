@@ -10,6 +10,9 @@ var strada := "rosso"
 var scelta_strada: HBoxContainer
 var b_rossa: Button
 var b_blu: Button
+var tavola: TextureButton
+var box_avv: VBoxContainer
+var lbl_tavola: Label
 
 
 func _ready() -> void:
@@ -30,9 +33,12 @@ func _ready() -> void:
 				da_scegliere = vinto
 		Campagna.salva(st)
 	Sessione.setup.erase("mazzo_dopo")
-	var sf := ColorRect.new()
-	sf.color = Tema.CARTA_SCURA
+	var sf := TextureRect.new()
+	sf.texture = load("res://assets/maps/neve.webp")
+	sf.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sf.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	sf.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sf.modulate = Color(0.4, 0.38, 0.37)
 	add_child(sf)
 	var m := MarginContainer.new()
 	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -42,7 +48,7 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	m.add_child(v)
-	var tit := Tema.etichetta("La Via del Ronin — campagna in solitario", 30, Tema.VERMIGLIO, true)
+	var tit := Tema.etichetta("La Via del Ronin", 34, Tema.CARTA, true)
 	tit.custom_minimum_size = Vector2(400, 0)
 	tit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(tit)
@@ -64,9 +70,34 @@ func _ready() -> void:
 	testo.add_theme_font_size_override("normal_font_size", 19)
 	testo.add_theme_font_size_override("bold_font_size", 20)
 	testo.add_theme_color_override("default_color", Tema.INCHIOSTRO)
+	var hp := HBoxContainer.new()
+	hp.add_theme_constant_override("separation", 16)
+	pan.add_child(hp)
 	var vt := VBoxContainer.new()
 	vt.add_theme_constant_override("separation", 8)
-	pan.add_child(vt)
+	vt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp.add_child(vt)
+	# colonna destra: tavola del racconto e avversari
+	var vd := VBoxContainer.new()
+	vd.add_theme_constant_override("separation", 6)
+	vd.custom_minimum_size = Vector2(300, 0)
+	hp.add_child(vd)
+	tavola = TextureButton.new()
+	tavola.ignore_texture_size = true
+	tavola.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	tavola.custom_minimum_size = Vector2(300, 400)
+	tavola.pressed.connect(func(): _fumetto(Campagna.scenario(sel).get("fumetto", []), Callable()))
+	vd.add_child(tavola)
+	lbl_tavola = Tema.etichetta("Tocca la tavola per il racconto", 17, Tema.INCHIOSTRO.lightened(0.25))
+	lbl_tavola.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_tavola.custom_minimum_size = Vector2(300, 0)
+	vd.add_child(lbl_tavola)
+	var ta := Tema.etichetta("Avversari", 19, Tema.VERMIGLIO, true)
+	ta.custom_minimum_size = Vector2(300, 0)
+	vd.add_child(ta)
+	box_avv = VBoxContainer.new()
+	box_avv.add_theme_constant_override("separation", 6)
+	vd.add_child(box_avv)
 	scelta_strada = HBoxContainer.new()
 	scelta_strada.add_theme_constant_override("separation", 10)
 	vt.add_child(scelta_strada)
@@ -112,15 +143,56 @@ func _elenco() -> void:
 	var n := 0
 	for sc in Campagna.dati().scenari:
 		n += 1
-		var stato := "vinto" if st.fatti.has(sc.id) else ("in arrivo" if not sc.get("pronto", true) else ("da giocare" if sc.id == prossimo else "bloccato"))
+		var vinto: bool = st.fatti.has(sc.id)
+		var stato := "Vinto" if vinto else ("Da giocare" if sc.id == prossimo else "Bloccato")
 		var b := Button.new()
-		b.text = "%d. %s (%s)" % [n, sc.titolo, stato]
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(300, 46)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.pressed.connect(_mostra.bind(sc.id))
+		b.custom_minimum_size = Vector2(300, 64)
+		b.toggle_mode = true
+		b.button_pressed = sc.id == (sel if sel != "" else prossimo)
+		b.pressed.connect(_seleziona.bind(sc.id))
+		b.set_meta("id", sc.id)
+		var hb := HBoxContainer.new()
+		hb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		hb.offset_left = 10
+		hb.offset_right = -8
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_theme_constant_override("separation", 10)
+		b.add_child(hb)
+		# sigillo con il numero dello scenario
+		var sig := PanelContainer.new()
+		sig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sig.custom_minimum_size = Vector2(42, 42)
+		sig.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var cs: Color = Tema.VERMIGLIO if (vinto or sc.id == prossimo) else Color(0.4, 0.37, 0.34)
+		sig.add_theme_stylebox_override("panel", Tema.riquadro(cs, Tema.CARTA if vinto else cs.darkened(0.3), 2, 6, 2, 2))
+		var ln := Tema.etichetta(str(n), 24, Tema.CARTA, true)
+		ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ln.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		sig.add_child(ln)
+		hb.add_child(sig)
+		var vv := VBoxContainer.new()
+		vv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vv.alignment = BoxContainer.ALIGNMENT_CENTER
+		vv.add_theme_constant_override("separation", 0)
+		hb.add_child(vv)
+		var lt := Tema.etichetta(sc.titolo, 20, Tema.CARTA if stato != "Bloccato" else Color(0.7, 0.67, 0.6))
+		lt.add_theme_font_override("font", Tema.grassetto)
+		lt.custom_minimum_size = Vector2(220, 0)
+		lt.clip_text = true
+		vv.add_child(lt)
+		var lsx := Tema.etichetta(stato, 17, Tema.ORO if stato != "Bloccato" else Color(0.6, 0.57, 0.5))
+		lsx.custom_minimum_size = Vector2(220, 0)
+		vv.add_child(lsx)
 		lista.add_child(b)
-	_mostra(prossimo if prossimo != "" else Campagna.dati().scenari[0].id)
+	_mostra(sel if sel != "" else (prossimo if prossimo != "" else Campagna.dati().scenari[0].id))
+
+
+func _seleziona(id: String) -> void:
+	for b in lista.get_children():
+		if b is Button and b.has_meta("id"):
+			b.button_pressed = b.get_meta("id") == id
+	_mostra(id)
 
 
 func _mostra(id: String) -> void:
@@ -144,18 +216,41 @@ func _mostra(id: String) -> void:
 		t += "\n[b]Regole dello scenario[/b]\n"
 		for r in sc.regole:
 			t += "- %s\n" % r
-	if not sc.nemici.is_empty():
-		t += "\n[b]Avversari[/b]\n"
-		for nm in sc.nemici:
-			var tipo: String = Carte.db().nemici[nm.tipo].name if Carte.db().nemici.has(nm.tipo) else Carte.db().characters[nm.tipo].name
-			t += "- %s (%s): ferite %d, %s, avvicina da %s\n" % [nm.nome, tipo, int(nm.ferite),
-				"offensivo" if nm.post == "off" else "difensivo", Carte.COMPORTAMENTI[int(nm.comp)].to_lower()]
 	if base.has("dopo"):
-		t += "\n[b]Dopo il duello[/b] sceglierai una di queste strade:\n"
-		for d in base.dopo:
-			t += "- %s\n" % d.testo
+		t += "\n[b]Dopo il duello[/b]\nSceglierai come cambia il mazzo del Ronin.\n"
 	t += "\n[b]Mazzo del Ronin[/b]: %d carte più Carta Speciale e Spazzata di Naginata." % Mazzi.conta(st.mazzo)
-	testo.text = "[font_size=22]" + t + "[/font_size]"
+	testo.text = "[font_size=25]" + t.replace("[b]", "[color=#b3261e][b]").replace("[/b]", "[/b][/color]") + "[/font_size]"
+	var pag: Array = base.get("fumetto", [])
+	tavola.visible = not pag.is_empty()
+	lbl_tavola.visible = tavola.visible
+	if not pag.is_empty():
+		tavola.texture_normal = load("res://assets/fumetto/%s.webp" % pag[0])
+	for c in box_avv.get_children():
+		c.queue_free()
+	for nm in sc.nemici:
+		var cdn: Dictionary = Carte.db().nemici[nm.tipo] if Carte.db().nemici.has(nm.tipo) else Carte.db().characters[nm.tipo]
+		var riga := HBoxContainer.new()
+		riga.add_theme_constant_override("separation", 8)
+		var rit := TextureRect.new()
+		rit.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rit.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		rit.custom_minimum_size = Vector2(56, 66)
+		rit.texture = load("res://assets/portraits/" + cdn.portrait)
+		riga.add_child(rit)
+		var vn := VBoxContainer.new()
+		vn.add_theme_constant_override("separation", 0)
+		riga.add_child(vn)
+		var l1 := Tema.etichetta("%s — %s" % [nm.nome, cdn.name], 19)
+		l1.add_theme_font_override("font", Tema.grassetto)
+		l1.custom_minimum_size = Vector2(234, 0)
+		l1.clip_text = true
+		vn.add_child(l1)
+		var l2 := Tema.etichetta("Ferite %d, %s, da %s" % [int(nm.ferite), "offensivo" if nm.post == "off" else "difensivo",
+			Carte.COMPORTAMENTI[int(nm.comp)].to_lower()], 17)
+		l2.custom_minimum_size = Vector2(234, 0)
+		l2.clip_text = true
+		vn.add_child(l2)
+		box_avv.add_child(riga)
 	b_gioca.disabled = not st.fatti.has(id) and id != Campagna.prossimo(st)
 
 
